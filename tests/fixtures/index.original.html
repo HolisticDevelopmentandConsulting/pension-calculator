@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>حاسبة الراتب التقاعدي — كل أبواب التأمينات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#0F6B57; --green-deep:#0a4a3c; --pale:#e3f0ea; --pale2:#f2f7f4;
+    --bg:#fbfaf6; --card:#ffffff; --ink:#17231f; --muted:#5c6b65; --line:#dfe7e2;
+    --amber:#b97a12; --amber-bg:#fdf3e0; --red:#b03a2e; --red-bg:#fbeeec;
+    --shadow:0 10px 30px rgba(15,107,87,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1512; --card:#16201b; --ink:#edf3f0; --muted:#9db3a9; --line:#26362f;
+      --pale:#1c2f28; --pale2:#141f1a; --amber-bg:#2c2210; --red-bg:#2c1714; --shadow:none; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.65;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 56px}
+  h1{font-size:clamp(26px,5vw,40px);line-height:1.3;margin:8px 0 6px;font-weight:700}
+  h1 .hl{color:var(--green)}
+  .lead{color:var(--muted);max-width:680px;margin:0 0 20px;font-size:16px}
+  .chapters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+  .chap{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 14px 12px;
+    cursor:pointer;text-align:right;font:inherit;color:inherit;min-height:44px;transition:border-color .15s,background .15s}
+  .chap b{display:block;font-size:17px}
+  .chap span{color:var(--muted);font-size:13px;line-height:1.5;display:block}
+  .chap[aria-pressed="true"]{border-color:var(--green);background:var(--pale)}
+  .chap:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .grid{display:grid;grid-template-columns:1fr 400px;gap:18px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+  .card h2{font-size:18px;margin:0 0 14px}
+  .field{margin-bottom:18px}
+  .field label{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+  .hint{color:var(--muted);font-size:13px;margin:2px 0 8px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input[type=number],select{font:inherit;background:var(--pale2);border:1.5px solid var(--line);
+    border-radius:12px;padding:10px 12px;color:var(--ink);min-height:44px}
+  input[type=number]{width:130px;font-weight:700;font-size:17px;text-align:center}
+  select{width:100%}
+  input[type=range]{flex:1 1 120px;min-width:0;accent-color:var(--green);min-height:36px}
+  .unit{color:var(--muted);font-size:14px;white-space:nowrap}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg button{font:inherit;font-weight:600;border:1.5px solid var(--line);background:var(--pale2);
+    color:var(--ink);border-radius:12px;padding:10px;cursor:pointer;min-height:44px}
+  .seg button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .result{position:sticky;top:16px;background:linear-gradient(160deg,var(--green-deep),var(--green));
+    color:#fff;border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+  .result .cap{font-size:14px;opacity:.85}
+  .big{font-size:clamp(38px,7vw,52px);font-weight:700;line-height:1.2;margin:2px 0}
+  .big small{font-size:18px;font-weight:500}
+  .per{opacity:.85;font-size:14px;margin-bottom:14px}
+  .lines{border-top:1px solid rgba(255,255,255,.25);padding-top:12px;display:grid;gap:7px;font-size:15px}
+  .lines div{display:flex;justify-content:space-between;gap:12px}
+  .lines .neg{color:#ffd9a8}
+  .verdict{margin-top:14px;background:rgba(255,255,255,.14);border-radius:12px;padding:11px 13px;font-size:14.5px;line-height:1.6}
+  .verdict.warn{background:rgba(255,209,130,.22)}
+  .copybtn{margin-top:14px;width:100%;font:inherit;font-weight:700;background:#fff;color:var(--green-deep);
+    border:0;border-radius:12px;padding:12px;cursor:pointer;min-height:48px}
+  .note{border-radius:14px;padding:13px 15px;font-size:14.5px;margin-top:14px}
+  .note.amber{background:var(--amber-bg);color:var(--ink)}
+  .note b{color:var(--amber)}
+  @media (prefers-color-scheme: dark){ .note b{color:#e8b45a} }
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th{color:var(--muted);font-weight:600;font-size:13.5px}
+  td.n,th.n{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.me td{background:var(--pale);font-weight:700}
+  .bar{height:8px;background:var(--pale);border-radius:99px;overflow:hidden;min-width:70px}
+  .bar i{display:block;height:100%;background:var(--green);border-radius:99px}
+  section.block{margin-top:18px}
+  .src{font-size:14px;color:var(--muted)}
+  .src a{color:var(--green);font-weight:600}
+  .src li{margin-bottom:6px}
+  details{border:1px solid var(--line);border-radius:14px;padding:13px 16px;background:var(--card);margin-top:10px}
+  summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center}
+  details p{color:var(--muted);font-size:14.5px;margin:8px 0 4px}
+  .sig{margin-top:26px;color:var(--muted);font-size:14px;text-align:center}
+  .sig b{color:var(--green)}
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .result{position:static;order:-1}
+    .chapters{grid-template-columns:1fr}
+    .chap span{display:inline}
+    .two{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    input[type=number]{width:104px}
+    th,td{padding:8px 4px;font-size:14px}
+    .bar{display:none}
+    .card{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>معاشك التقاعدي كم بيكون؟ <span class="hl">احسبه بنفسك</span></h1>
+  <p class="lead">حاسبة تقديرية لكل أبواب التأمينات الاجتماعية بالكويت: الباب الثالث للموظفين، والرابع للعسكريين، والخامس لأصحاب الأعمال والمهن. بدّل الأرقام وتتحدّث النتيجة على طول.</p>
+
+  <div class="chapters" role="group" aria-label="اختيار الباب">
+    <button class="chap" data-ch="3" aria-pressed="true"><b>الباب الثالث</b><span>موظف حكومي أو أهلي أو نفطي</span></button>
+    <button class="chap" data-ch="4" aria-pressed="false"><b>الباب الرابع</b><span>عسكري — جيش، شرطة، حرس وطني، إطفاء</span></button>
+    <button class="chap" data-ch="5" aria-pressed="false"><b>الباب الخامس</b><span>صاحب عمل أو مهنة لحسابك الخاص</span></button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>بياناتك</h2>
+
+      <div class="field" id="sectorField">
+        <label>قطاعك</label>
+        <div class="seg" id="sectorSeg">
+          <button data-v="gov" aria-pressed="true">حكومي</button>
+          <button data-v="priv" aria-pressed="false">أهلي / نفطي</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>الجنس</label>
+        <div class="seg" id="sexSeg">
+          <button data-v="m" aria-pressed="true">رجل</button>
+          <button data-v="f" aria-pressed="false">امرأة</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ageNum">عمرك عند التقاعد</label>
+        <div class="row">
+          <input type="range" id="ageRange" min="25" max="70" step="1" value="55" aria-label="العمر عند التقاعد">
+          <input type="number" id="ageNum" min="18" max="80" value="55">
+          <span class="unit">سنة</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="svcNum">سنوات الخدمة أو الاشتراك</label>
+        <div class="row">
+          <input type="range" id="svcRange" min="0" max="40" step="1" value="25" aria-label="سنوات الخدمة">
+          <input type="number" id="svcNum" min="0" max="45" value="25">
+          <span class="unit">سنة</span>
+          <input type="number" id="svcMonths" min="0" max="11" value="0" style="width:76px" aria-label="أشهر إضافية">
+          <span class="unit">شهر</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="salNum" id="salLabel">الرقم اللي ينحسب عليه اشتراكك</label>
+        <p class="hint" id="salHint"></p>
+        <div class="row">
+          <input type="range" id="salRange" min="200" max="3000" step="10" value="1200" aria-label="الرقم اللي ينحسب عليه الاشتراك">
+          <input type="number" id="salNum" min="0" max="10000" step="10" value="1200">
+          <span class="unit">دينار شهريًا</span>
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="field" id="familyField">
+          <label for="family">الحالة الاجتماعية والإعالة</label>
+          <p class="hint">تحدد الحد الأدنى للمعاش (قانون 121 لسنة 2023).</p>
+          <select id="family">
+            <option value="single">أعزب / امرأة — حد أدنى 1,010 دينار</option>
+            <option value="married" selected>متزوج وما يعول — 1,126 دينار</option>
+            <option value="1">يعول ولدًا واحدًا — 1,196 دينار</option>
+            <option value="2">يعول ولدين — 1,265 دينار</option>
+            <option value="3">يعول 3 أولاد — 1,335 دينار</option>
+            <option value="4">يعول 4 أولاد — 1,405 دينار</option>
+            <option value="5">يعول 5 أولاد — 1,475 دينار</option>
+            <option value="6">يعول 6 أولاد — 1,545 دينار</option>
+            <option value="7">يعول 7 أولاد أو أكثر — 1,615 دينار</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="suppNum">معاش تكميلي تقديري (اختياري)</label>
+          <p class="hint" id="suppHint">الجزء فوق 1,500 دينار يدخل التأمين التكميلي، ومعاشه ينحسب من رصيدك. إذا تعرفه من التأمينات دخّله هنا.</p>
+          <div class="row">
+            <input type="number" id="suppNum" min="0" max="5000" step="10" value="0">
+            <span class="unit">دينار شهريًا</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="note amber" id="chapterNote"></div>
+    </div>
+
+    <div class="result" aria-live="polite">
+      <div class="cap" id="resCap">معاشك التقاعدي التقديري</div>
+      <div class="big" id="resBig">—</div>
+      <div class="per" id="resPer"></div>
+      <div class="lines" id="resLines"></div>
+      <div class="verdict" id="resVerdict"></div>
+      <button class="copybtn" id="copyBtn">انسخ النتيجة</button>
+    </div>
+  </div>
+
+  <section class="card block">
+    <h2 id="scenTitle">لو كمّلت خدمة أكثر، كم يزيد معاشك؟</h2>
+    <p class="hint">نفس الرقم اللي ينحسب عليه اشتراكك، وبدون تخفيض تقاعد مبچر — عشان تشوف أثر كل سنة زيادة.</p>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>سنوات الخدمة</th><th class="n">نسبة المعاش</th><th></th><th class="n">المعاش الأساسي شهريًا</th></tr></thead>
+      <tbody id="scenBody"></tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="block">
+    <details>
+      <summary>شلون انحسبت النتيجة؟</summary>
+      <p id="howText"></p>
+    </details>
+    <details>
+      <summary>شنو ما تشمله الحاسبة؟</summary>
+      <p>النتيجة هي المعاش الأساسي، مضافًا له المعاش التكميلي اللي تدخله بنفسك والرفع للحد الأدنى إن انطبق. ما تشمل العلاوة الاجتماعية وعلاوة الأولاد والزيادات الدورية، ولا أثر ضم مدد سابقة أو اعتبارية، ولا حالات العجز والوفاة والأعمال الشاقة وذوي الإعاقة والمكلّفين برعايتهم — لهذي شروط خاصة. الأرقام تقديرية للاسترشاد، والرقم الرسمي عند المؤسسة العامة للتأمينات الاجتماعية (114) قبل ما تقرر تتقاعد.</p>
+    </details>
+    <details>
+      <summary>المصادر</summary>
+      <ul class="src">
+        <li>المؤسسة العامة للتأمينات الاجتماعية — <a href="https://www.pifss.gov.kw/sites/Ar/Pages/PensionSocialSecuritySector/FAQ.aspx?PID=C0BIsMGpl9MVfNKO5l3h1A==" target="_blank" rel="noopener">الأسئلة الشائعة: شروط الاستحقاق لكل باب والمكافأة المالية</a></li>
+        <li>المؤسسة العامة للتأمينات الاجتماعية — <a href="https://www.pifss.gov.kw:443/sites/Ar/Pages/Services/ServiceDetails.aspx?SID=bUvhdXsS1kbw7NIuDSbQpw%3D%3D" target="_blank" rel="noopener">خدمة صرف معاش تقاعدي وشروطها</a></li>
+        <li>قانون التأمينات الاجتماعية 61 لسنة 1976 وتعديلاته (الباب الثالث، والخامس مادة 61: 65% عند 15 سنة +2% عن كل سنة حتى 95%)، وقانون معاشات العسكريين 69 لسنة 1980 (75% عند 15 سنة حتى 100%)، وقانون التأمين التكميلي 128 لسنة 1992.</li>
+        <li>الحد الأدنى للمعاش: قانون 121 لسنة 2023 وقرار وزير المالية 6 لسنة 2023 — ينطبق على الباب الثالث والعسكريين، ولا يشمل الباب الخامس. <a href="https://www.kna.kw/News/NewsDetail/5/22/1091" target="_blank" rel="noopener">نص القانون عند مجلس الأمة</a></li>
+      </ul>
+    </details>
+  </section>
+
+  <p class="sig">إعداد <b>عبدالرحمن فهد الدعيج</b> · @afalduaij</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var state = { ch:3, sector:"gov", sex:"m" };
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(n){ return Math.round(n).toLocaleString("en-US"); };
+  var pct = function(n){ return (Math.round(n*100)/100).toString().replace(/\.?0+$/,"") + "%"; };
+  var MINIMUM = { single:1010, married:1126, "1":1196, "2":1265, "3":1335, "4":1405, "5":1475, "6":1545, "7":1615 };
+
+  var SAL = {
+    3:{ label:"الرقم اللي ينحسب عليه اشتراكك",
+        hintGov:"بالقطاع الحكومي: أفضل راتب (أساسي + علاوة اجتماعية وأولاد) خلال آخر 5 سنوات. الأساسي ينحسب على 1,500 دينار كحد أقصى.",
+        hintPriv:"بالقطاع الأهلي والنفطي: متوسط رواتب آخر 5 سنوات المسجلة بالتأمينات. الأساسي ينحسب على 1,500 دينار كحد أقصى." },
+    4:{ label:"آخر راتب شهري",
+        hint:"المعاش العسكري ينحسب من آخر راتب، والأساسي على 1,500 دينار كحد أقصى — وما فوقها يدخل التأمين التكميلي." },
+    5:{ label:"متوسط شريحتك بآخر 3 سنوات",
+        hint:"معاش الباب الخامس ينحسب من متوسط شرائح اشتراكك بآخر 3 سنوات، وبحد أقصى 1,500 دينار للأساسي. التكميلي الاختياري يرفع الدخل المشمول حتى 3,000 دينار." }
+  };
+  var NOTES = {
+    3:"<b>تنبيه:</b> التقاعد المبچر قبل السن العادية (55 للرجل، 50 للمرأة) يخفّض المعاش الأساسي: 5% عن كل سنة إذا خدمتك أقل من 30 سنة للرجل أو 25 للمرأة ويستمر التخفيض مدى الحياة، و2% عن كل سنة إذا بلغتها ويتوقف التخفيض عند 65 للرجل و60 للمرأة. خدمة 35 سنة للرجل و30 للمرأة تستحق بدون شرط سن وبدون تخفيض.",
+    4:"<b>تنبيه:</b> العسكري يستحق ب20 سنة خدمة فعلية بدون شرط سن، أو 15 سنة محسوبة مع بلوغ 50. النسبة تبدأ 75% إذا كان العمر 45 أو أكثر وتوصل 100%، وإذا تقاعدت بطلبك قبل 45 تبدأ 65% وبحد أقصى 95%. المدد الإضافية (ضمائم العمليات والطيران) ممكن ترفع مدتك المحسوبة.",
+    5:"<b>تنبيه:</b> الباب الخامس ما فيه تقاعد مبچر مخفّض: تستحق ب20 سنة اشتراك وعمر 55، أو 15 سنة وعمر 60. والحد الأدنى للمعاش بقانون 121 لسنة 2023 ما يشمل الباب الخامس، فمعاشك هو ناتج نسبتك في متوسط شريحتك. اشتراكك الشهري نحو 21% من الشريحة لأنك تدفع بصفتين: مسجّل وصاحب عمل."
+  };
+
+  function bindSeg(id, key){
+    var seg = $(id);
+    seg.addEventListener("click", function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      Array.prototype.forEach.call(seg.children, function(x){ x.setAttribute("aria-pressed", x===b ? "true":"false"); });
+      state[key] = b.getAttribute("data-v");
+      calc();
+    });
+  }
+  bindSeg("sectorSeg","sector"); bindSeg("sexSeg","sex");
+
+  document.querySelector(".chapters").addEventListener("click", function(e){
+    var b = e.target.closest(".chap"); if(!b) return;
+    state.ch = parseInt(b.getAttribute("data-ch"),10);
+    Array.prototype.forEach.call(document.querySelectorAll(".chap"), function(x){
+      x.setAttribute("aria-pressed", x===b ? "true":"false");
+    });
+    syncChapter(); calc();
+  });
+
+  function syncPair(rangeId, numId){
+    var r=$(rangeId), n=$(numId);
+    r.addEventListener("input", function(){ n.value=r.value; calc(); });
+    n.addEventListener("input", function(){
+      var v=parseFloat(n.value); if(!isNaN(v)) r.value=Math.max(r.min, Math.min(r.max, v));
+      calc();
+    });
+  }
+  syncPair("ageRange","ageNum"); syncPair("svcRange","svcNum"); syncPair("salRange","salNum");
+  ["svcMonths","suppNum","family"].forEach(function(id){ $(id).addEventListener("input", calc); });
+
+  function syncChapter(){
+    $("sectorField").style.display = state.ch===3 ? "" : "none";
+    $("familyField").style.display = state.ch===5 ? "none" : "";
+    var s = SAL[state.ch];
+    $("salLabel").textContent = s.label;
+    $("salHint").textContent = state.ch===3 ? (state.sector==="gov" ? s.hintGov : s.hintPriv) : s.hint;
+    $("chapterNote").innerHTML = NOTES[state.ch];
+    $("suppHint").textContent = state.ch===5
+      ? "إذا مشترك بالتأمين التكميلي الاختياري وتعرف معاشه التقديري من التأمينات، دخّله هنا."
+      : "الجزء فوق 1,500 دينار يدخل التأمين التكميلي، ومعاشه ينحسب من رصيدك. إذا تعرفه من التأمينات دخّله هنا.";
+  }
+
+  function rateFor(years){
+    // civil scale
+    if(years < 15) return 0;
+    return Math.min(95, 65 + 2*(years-15));
+  }
+  function rateMil(years, age){
+    if(years < 15) return 0;
+    return age >= 45 ? Math.min(100, 75 + 2*(years-15)) : Math.min(95, 65 + 2*(years-15));
+  }
+
+  function calc(){
+    syncChapter();
+    var age = parseFloat($("ageNum").value) || 0;
+    var years = (parseFloat($("svcNum").value)||0) + Math.min(11, Math.max(0, parseFloat($("svcMonths").value)||0))/12;
+    var salary = Math.max(0, parseFloat($("salNum").value)||0);
+    var supp = Math.max(0, parseFloat($("suppNum").value)||0);
+    var base = Math.min(salary, 1500);
+    var ch = state.ch, man = state.sex==="m";
+    var lines = [], verdict = "", warn = false;
+    var rate, basic, reduction = 0, eligible = true;
+
+    if(years < 15){
+      // gratuity instead of pension
+      var grat, gnote;
+      if(ch===4){
+        var m1=Math.min(years,5), m2=Math.min(Math.max(years-5,0),5), m3=Math.max(years-10,0);
+        grat = base*(1.5*m1 + 2*m2 + 2.5*m3);
+        gnote = "مكافأة تقاعد العسكري: راتب ونصف عن كل سنة من الخمس الأولى، وراتبان عن الخمس التالية، وراتبان ونصف عما زاد.";
+      } else {
+        var y1=Math.min(years,5), y2=Math.min(Math.max(years-5,0),5), y3=Math.min(Math.max(years-10,0),5), y4=Math.max(years-15,0);
+        grat = base*12*(0.10*y1 + 0.12*y2 + 0.15*y3 + 0.20*y4);
+        gnote = "مكافأة التقاعد للمدني: 10% من الراتب السنوي عن كل سنة من الخمس الأولى، 12% عن الثانية، 15% عن الثالثة، 20% عما زاد.";
+      }
+      $("resCap").textContent = "ما تستحق معاش بعد — مكافأة تقاعد تقديرية";
+      $("resBig").innerHTML = fmt(grat) + " <small>دينار مرة واحدة</small>";
+      $("resPer").textContent = "المعاش الشهري يحتاج 15 سنة خدمة على الأقل" + (ch===5 ? " مع شرط العمر" : "") + ".";
+      lines.push(["سنوات الخدمة", (Math.round(years*10)/10) + " سنة"]);
+      lines.push(["الرقم المحسوب عليه", fmt(base) + " دينار"]);
+      verdict = gnote + " لو كمّلت ل15 سنة دخلت بمعاش شهري يبدأ من 65% من الرقم المحسوب عليه.";
+      warn = true;
+      render(lines, verdict, warn, years, base);
+      return;
+    }
+
+    if(ch===4){
+      rate = rateMil(years, age);
+      eligible = years>=20 || (years>=15 && age>=50);
+      verdict = eligible
+        ? (age>=45 ? "تستحق على سلم العسكريين الكامل: 75% عند 15 سنة وتزيد 2% عن كل سنة حتى 100%."
+                   : "تستحق، لكن لأن عمرك أقل من 45 يبدأ سلمك من 65% وبحد أقصى 95%. لو انتظرت ل45 بدأ من 75%.")
+        : "ما تستحق بعد: العسكري يحتاج 20 سنة فعلية، أو 15 سنة محسوبة مع بلوغ 50. النتيجة تقدير لو استوفيت الشرط.";
+    } else if(ch===5){
+      rate = rateFor(years);
+      eligible = (years>=20 && age>=55) || (years>=15 && age>=60);
+      verdict = eligible
+        ? "تستحق معاش الباب الخامس. كل ما رفعت شريحتك مبچر وطالت مدة اشتراكك، كبر متوسط آخر 3 سنوات وكبر معاشك."
+        : "ما تستحق بعد: الباب الخامس يحتاج 20 سنة اشتراك وعمر 55، أو 15 سنة وعمر 60. النتيجة تقدير لو استوفيت الشرط.";
+    } else {
+      rate = rateFor(years);
+      var normalAge = man?55:50, earlyAge = man?50:45, longSvc = man?30:25, exemptSvc = man?35:30, stopAge = man?65:60;
+      if(years>=exemptSvc){ eligible=true; reduction=0; }
+      else if(age>=normalAge){ eligible=true; }
+      else if(age>=earlyAge){
+        eligible=true;
+        var yrsEarly = Math.min(5, normalAge-age);
+        reduction = years>=longSvc ? 2*yrsEarly : 5*yrsEarly;
+      } else eligible=false;
+      verdict = !eligible
+        ? "ما تستحق بعد بهالعمر: أقرب استحقاق عند " + earlyAge + " سنة بمعاش مخفّض، أو " + normalAge + " سنة بدون تخفيض. النتيجة تقدير بدون تخفيض."
+        : reduction>0
+          ? (years>=longSvc
+              ? "تقاعد مبچر بتخفيض " + pct(reduction) + " من المعاش الأساسي، ويتوقف التخفيض عند بلوغك " + stopAge + " سنة."
+              : "تقاعد مبچر بتخفيض " + pct(reduction) + " من المعاش الأساسي، ويستمر التخفيض مدى الحياة لأن خدمتك أقل من " + longSvc + " سنة.")
+          : "تستحق معاشك بدون تخفيض.";
+    }
+    warn = !eligible || reduction>0;
+
+    basic = base * rate/100;
+    var afterRed = basic * (1 - reduction/100);
+    var total = afterRed + supp;
+    var floor = ch===5 ? 0 : (MINIMUM[$("family").value] || 1010);
+    var topUp = floor>0 && total<floor ? floor-total : 0;
+    total += topUp;
+
+    $("resCap").textContent = eligible ? "معاشك التقاعدي التقديري" : "معاشك التقديري لو استوفيت الشروط";
+    $("resBig").innerHTML = fmt(total) + " <small>دينار شهريًا</small>";
+    $("resPer").textContent = "يعادل " + fmt(total*12) + " دينار بالسنة · نسبة المعاش " + pct(rate) + " من " + fmt(base) + " دينار";
+    lines.push(["المعاش الأساسي (" + pct(rate) + ")", fmt(basic) + " دينار"]);
+    if(reduction>0) lines.push(["تخفيض التقاعد المبچر (" + pct(reduction) + ")", "−" + fmt(basic-afterRed) + " دينار", "neg"]);
+    if(supp>0) lines.push(["المعاش التكميلي (مدخل منك)", fmt(supp) + " دينار"]);
+    if(topUp>0) lines.push(["رفع للحد الأدنى (قانون 121/2023)", fmt(topUp) + " دينار"]);
+    if(ch===5) lines.push(["اشتراكك الشهري التقريبي (21% من الشريحة)", fmt(salary*0.21) + " دينار"]);
+    if(ch===3){
+      var empRate = state.sector==="priv" ? 0.105 : 0.10;
+      var empAbove = state.sector==="priv" ? 0.08 : 0.075;
+      var contrib = Math.min(salary,1500)*empRate + Math.max(0, Math.min(salary,2750)-1500)*empAbove;
+      lines.push(["يُقتطع من راتبك شهريًا تقريبًا", fmt(contrib) + " دينار"]);
+      // financial remuneration
+      var remBase = base<1000 ? Math.min(base+200,1000) : base;
+      var mult = Math.min(Math.floor(years),18);
+      if(years>=18){
+        if(man && age>=58) mult=21; else if(man && age===57) mult=20; else if(man && age===56) mult=19;
+        if(!man && age>=53) mult=21; else if(!man && age===52) mult=20; else if(!man && age===51) mult=19;
+      }
+      lines.push(["المكافأة المالية عند التقاعد (×" + mult + ")", fmt(remBase*mult) + " دينار مرة واحدة"]);
+    }
+    render(lines, verdict, warn, years, base);
+  }
+
+  function render(lines, verdict, warn, years, base){
+    $("resLines").innerHTML = lines.map(function(l){
+      return "<div><span>" + l[0] + "</span><b" + (l[2] ? ' class="'+l[2]+'"' : "") + ">" + l[1] + "</b></div>";
+    }).join("");
+    var v = $("resVerdict");
+    v.textContent = verdict;
+    v.className = "verdict" + (warn ? " warn" : "");
+    // scenario table
+    var age = parseFloat($("ageNum").value)||0;
+    var rows = [15,20,25,30,35].map(function(y){
+      var r = state.ch===4 ? rateMil(y, Math.max(age,45)) : rateFor(y);
+      var amt = base*r/100;
+      var me = Math.abs(y-years) < 2.5;
+      return "<tr" + (me?' class="me"':"") + "><td>" + y + " سنة" + (me?" (قريب منك)":"") + "</td>" +
+        "<td class='n'>" + pct(r) + "</td>" +
+        "<td><div class='bar'><i style='width:" + r + "%'></i></div></td>" +
+        "<td class='n'><b>" + fmt(amt) + " دينار</b></td></tr>";
+    }).join("");
+    $("scenBody").innerHTML = rows;
+    $("howText").textContent = state.ch===4
+      ? "المعاش العسكري = آخر راتب (بحد أقصى 1,500 دينار للأساسي) × النسبة. النسبة 75% عند 15 سنة إذا كان العمر 45 أو أكثر، تزيد 2% عن كل سنة إضافية (وسدس نقطة عن كل شهر) حتى 100% عند 27.5 سنة. قبل 45 تبدأ من 65% وبحد أقصى 95%. ثم يضاف المعاش التكميلي إن وجد، ويُرفع المجموع للحد الأدنى حسب الإعالة إن كان أقل منه."
+      : state.ch===5
+      ? "معاش الباب الخامس = متوسط شرائح آخر 3 سنوات (بحد أقصى 1,500 دينار للأساسي) × النسبة. النسبة 65% عند 15 سنة، تزيد 2% عن كل سنة إضافية (وسدس نقطة عن كل شهر) حتى 95% عند 30 سنة. الاستحقاق: 20 سنة وعمر 55، أو 15 سنة وعمر 60، والحد الأدنى بقانون 121 لسنة 2023 ما يشمل الباب الخامس."
+      : "المعاش الأساسي = الرقم اللي ينحسب عليه اشتراكك (بحد أقصى 1,500 دينار) × النسبة. النسبة 65% عند 15 سنة، تزيد 2% عن كل سنة إضافية (وسدس نقطة عن كل شهر) حتى 95% عند 30 سنة. التقاعد المبچر قبل السن العادية يخفّض الأساسي 5% أو 2% عن كل سنة حسب مدة الخدمة، ثم يضاف التكميلي ويُرفع المجموع للحد الأدنى حسب الإعالة إن كان أقل منه. المكافأة المالية = راتب حساب المعاش (يُزاد 200 دينار إن قلّ عن 1,000 وبما لا يجاوزها) × سنوات الاشتراك حتى 18، وتزيد ل19–21 ضعفًا مع التقاعد بعد السن العادية.";
+  }
+
+  $("copyBtn").addEventListener("click", function(){
+    var chName = {3:"الباب الثالث",4:"الباب الرابع (عسكري)",5:"الباب الخامس"}[state.ch];
+    var text = "حاسبة الراتب التقاعدي — " + chName + "\n" +
+      $("resCap").textContent + ": " + $("resBig").textContent.trim() + "\n" +
+      $("resPer").textContent + "\n" + $("resVerdict").textContent +
+      "\n(تقديري للاسترشاد — الرقم الرسمي عند التأمينات 114)";
+    var btn = this;
+    function done(){ btn.textContent = "اننسخت ✓"; setTimeout(function(){ btn.textContent="انسخ النتيجة"; }, 1800); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand("copy"); }catch(e){} ta.remove(); done();
+    }
+  });
+
+  syncChapter(); calc();
+})();
+</script>
+</body>
+</html>
+
