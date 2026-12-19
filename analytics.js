@@ -67,9 +67,7 @@
     doc.addEventListener('input',mark,true);doc.addEventListener('click',mark,true);
     function start(){
       var notice=doc.getElementById('analyticsNotice'),opt=doc.getElementById('analyticsOptOut');
-      if(notice) notice.textContent=ready?
-        'للإحصاء فقط: تُحفظ أعداد فتح الصفحة والحسابات وتوزيعات المدخلات والنتائج بصورة مجمّعة، بعد تحويل العمر والراتب وسنوات الخدمة والنتيجة إلى فئات. لا تُحفظ أسماء أو أرقام هواتف أو القيم الدقيقة أو معرّفات تتبّع، ولا يُحفظ سجل شخصي يجمع بيانات حالتك.':
-        'الإحصاء غير مفعّل في هذه النسخة؛ لا تُرسل المدخلات أو النتائج إلى خدمة الإحصاء.';
+      if(notice) notice.textContent='لتحسين الحاسبة، تُحفظ إحصاءات مجهولة ومجمّعة للزيارات والحسابات وفئات النتائج. لا تُحفظ أسماء أو أرقام تواصل أو قيم المدخلات الدقيقة.';
       if(opt){
         opt.checked=disabled;opt.disabled=!ready;
         opt.addEventListener('change',function(){
