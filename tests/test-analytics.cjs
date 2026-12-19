@@ -55,15 +55,51 @@ function runCalculator(html,chapter,sector,sex,values){
  for(const id of ['ageRange','svcRange','salRange']){el(id).min='0';el(id).max='100000';}
  const chapters={addEventListener:(k,f)=>handlers.chapter=f};
  const document={getElementById:el,querySelector:()=>chapters,querySelectorAll:()=>[]};
- const context={document,window:{PensionStats:{record(){}}},navigator:{},setTimeout(){}};
+ let copied='';el('remunerationNote').textContent=(html.match(/id="remunerationNote">([^<]*)/)||[])[1]||'';
+ const context={document,window:{PensionStats:{record(){}}},navigator:{clipboard:{writeText(text){copied=text;return{then(fn){fn();}};}}},setTimeout(){}};
  const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];vm.runInNewContext(script,context);
  function button(value,attr){return{getAttribute:k=>k===attr?String(value):'',closest(){return this}};}
  handlers.chapter({target:button(chapter,'data-ch')});handlers['sectorSeg:click']({target:button(sector,'data-v')});handlers['sexSeg:click']({target:button(sex,'data-v')});
- return Object.fromEntries(['resCap','resBig','resPer','resLines','resVerdict','scenBody','howText'].map(id=>[id,{text:el(id).textContent,html:el(id).innerHTML}]));
+ if(handlers['copyBtn:click'])handlers['copyBtn:click'].call(el('copyBtn'));
+ const output=Object.fromEntries(['resCap','resBig','resPer','resLines','resVerdict','scenBody','howText'].map(id=>[id,{text:el(id).textContent,html:el(id).innerHTML}]));output.copied=copied;return output;
 }
-test('all original calculator outputs preserved across 72 scenarios',()=>{
+test('monthly pension and unrelated breakdown outputs preserved across 72 scenarios',()=>{
  const original=fs.readFileSync(originalPath,'utf8'),updated=fs.readFileSync(path.join(root,'index.html'),'utf8');
  for(const ch of [3,4,5])for(const sector of ['gov','priv'])for(const sex of ['m','f'])for(const [age,service]of [[30,5],[45,15],[50,20],[55,25],[60,30],[65,35]]){
-  const v={ageNum:String(age),svcNum:String(service),salNum:'1700',suppNum:'120'};assert.deepEqual(runCalculator(updated,ch,sector,sex,v),runCalculator(original,ch,sector,sex,v));
+  const v={ageNum:String(age),svcNum:String(service),salNum:'1700',suppNum:'120'};const a=runCalculator(updated,ch,sector,sex,v),b=runCalculator(original,ch,sector,sex,v);
+  for(const k of ['howText','copied']){delete a[k];delete b[k];}
+  for(const o of [a,b])o.resLines.html=o.resLines.html.replace(/<div><span>المكافأة المالية[\s\S]*?<\/b><\/div>/g,'');
+  assert.deepEqual(a,b);
  }
+});
+
+const current=()=>fs.readFileSync(path.join(root,'index.html'),'utf8');
+function remuneration(ch,age,years,salary=1500,sex='m'){
+ return runCalculator(current(),ch,'gov',sex,{ageNum:String(age),svcNum:String(years),salNum:String(salary),suppNum:'0'});
+}
+test('requested chapter five example: pension1045 and remuneration19800',()=>{
+ const r=remuneration(5,55,30,1100);assert.match(r.resBig.html,/1,045/);assert.match(r.resLines.html,/المكافأة المالية عند التقاعد \(×18\)/);assert.match(r.resLines.html,/19,800 دينار مرة واحدة/);assert.match(r.copied,/19,800 دينار مرة واحدة/);
+});
+test('requested military example: remuneration27000 at45 and20years',()=>{
+ const r=remuneration(4,45,20);assert.match(r.resLines.html,/27,000 دينار مرة واحدة/);assert.match(r.resLines.html,/المكافأة المالية عند التقاعد \(×18\)/);assert.match(r.copied,/27,000 دينار مرة واحدة/);
+});
+test('each eligible chapter displays and copies one remuneration line only',()=>{
+ for(const ch of [3,4,5]){const r=remuneration(ch,55,30);assert.equal((r.resLines.html.match(/المكافأة المالية عند التقاعد/g)||[]).length,1);assert.equal((r.copied.match(/المكافأة المالية عند التقاعد/g)||[]).length,1);assert.match(r.copied,/24 شهر/);}
+});
+test('extended remuneration ceilings19to21 apply to every chapter and completed age',()=>{
+ for(const ch of [3,4,5])for(const sex of ['m','f'])for(const [age,cap] of [[sex==='m'?56:51,19],[sex==='m'?57:52,20],[sex==='m'?58:53,21],[sex==='m'?56.5:51.5,19]]){
+  const r=remuneration(ch,age,30,1500,sex);assert.match(r.resLines.html,new RegExp('×'+cap));if(ch===5 && age<55)assert.match(r.resLines.html,/تتطلب استحقاق معاش تقاعدي/);else assert.match(r.resLines.html,new RegExp((1500*cap).toLocaleString('en-US')+' دينار مرة واحدة'));
+ }
+});
+test('increase200 is limited to1000 and salary base capped1500',()=>{
+ for(const ch of [3,4,5])for(const [salary,bonus] of [[700,16200],[800,18000],[850,18000],[1000,18000],[1800,27000]])assert.match(remuneration(ch,55,30,salary).resLines.html,new RegExp(bonus.toLocaleString('en-US')+' دينار مرة واحدة'));
+});
+test('no pension entitlement is not a payable financial remuneration',()=>{
+ for(const [ch,age,years]of [[5,45,20],[4,40,15],[3,30,15],[3,30,5]]){const r=remuneration(ch,age,years);assert.match(r.resLines.html,/تتطلب استحقاق معاش تقاعدي/);assert.doesNotMatch(r.resLines.html,/المكافأة المالية عند التقاعد[^<]*<\/span><b>[^<]*دينار مرة واحدة/);}
+});
+test('under18 credited years do not get age extension; cap stops21',()=>{
+ assert.match(remuneration(3,60,17).resLines.html,/×17/);assert.match(remuneration(5,80,30).resLines.html,/×21/);
+});
+test('public scope distinguishes employer benefit and includes official amended law',()=>{
+ const h=current();assert.match(h,/مكافأة نهاية الخدمة المستحقة من جهة العمل حسب قانون العمل غير محسوبة/);assert.match(h,/62 لسنة 2015 و10 لسنة 2019/);assert.match(h,/العجز الكامل/);assert.doesNotMatch(h,/مرتب|من بدري/);
 });
