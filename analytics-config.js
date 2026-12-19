@@ -1,3 +1,2 @@
-// Public configuration only. Never put database passwords or service-role keys here.
-// Enable only after the private aggregate schema and anonymous-write tests pass.
-window.PENSION_ANALYTICS_CONFIG={enabled:false,projectUrl:'',publishableKey:''};
+// Public configuration. Database tables and statistics remain private.
+window.PENSION_ANALYTICS_CONFIG={enabled:true,projectUrl:'https://dywqhafsgrjfzputggcy.supabase.co',publishableKey:'sb_publishable_9QrUXureYM7X3ZnpE542lg_mtHT7YuB'};
