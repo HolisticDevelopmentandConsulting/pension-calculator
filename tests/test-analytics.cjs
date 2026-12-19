@@ -60,6 +60,7 @@ function runCalculator(html,chapter,sector,sex,values){
  const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];vm.runInNewContext(script,context);
  function button(value,attr){return{getAttribute:k=>k===attr?String(value):'',closest(){return this}};}
  handlers.chapter({target:button(chapter,'data-ch')});handlers['sectorSeg:click']({target:button(sector,'data-v')});handlers['sexSeg:click']({target:button(sex,'data-v')});
+ el('resLines').children=[...el('resLines').innerHTML.matchAll(/<div>([\s\S]*?)<\/div>/g)].map(x=>({textContent:x[1].replace(/<[^>]+>/g,'')}));
  if(handlers['copyBtn:click'])handlers['copyBtn:click'].call(el('copyBtn'));
  const output=Object.fromEntries(['resCap','resBig','resPer','resLines','resVerdict','scenBody','howText'].map(id=>[id,{text:el(id).textContent,html:el(id).innerHTML}]));output.copied=copied;return output;
 }
