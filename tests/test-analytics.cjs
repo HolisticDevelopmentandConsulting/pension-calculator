@@ -55,26 +55,48 @@ function runCalculator(html,chapter,sector,sex,values){
  for(const id of ['ageRange','svcRange','salRange']){el(id).min='0';el(id).max='100000';}
  const chapters={addEventListener:(k,f)=>handlers.chapter=f};
  const document={getElementById:el,querySelector:()=>chapters,querySelectorAll:()=>[]};
- let copied='';el('remunerationNote').textContent=(html.match(/id="remunerationNote">([^<]*)/)||[])[1]||'';
+ let copied='';el('remunerationNote').textContent=(html.match(/id="remunerationNote"[^>]*>([^<]*)/)||[])[1]||'';
  const context={document,window:{PensionStats:{record(){}}},navigator:{clipboard:{writeText(text){copied=text;return{then(fn){fn();}};}}},setTimeout(){}};
  const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];vm.runInNewContext(script,context);
  function button(value,attr){return{getAttribute:k=>k===attr?String(value):'',closest(){return this}};}
  handlers.chapter({target:button(chapter,'data-ch')});handlers['sectorSeg:click']({target:button(sector,'data-v')});handlers['sexSeg:click']({target:button(sex,'data-v')});
  el('resLines').children=[...el('resLines').innerHTML.matchAll(/<div>([\s\S]*?)<\/div>/g)].map(x=>({textContent:x[1].replace(/<[^>]+>/g,'')}));
  if(handlers['copyBtn:click'])handlers['copyBtn:click'].call(el('copyBtn'));
- const output=Object.fromEntries(['resCap','resBig','resPer','resLines','resVerdict','scenBody','howText'].map(id=>[id,{text:el(id).textContent,html:el(id).innerHTML}]));output.copied=copied;return output;
+ const output=Object.fromEntries(['resCap','resBig','resPer','resLines','resVerdict','scenBody','howText','salaryImpact'].map(id=>[id,{text:el(id).textContent,html:el(id).innerHTML}]));output.copied=copied;output.copyDisabled=el('copyBtn').disabled===true;return output;
 }
 test('monthly pension and unrelated breakdown outputs preserved across 72 scenarios',()=>{
  const original=fs.readFileSync(originalPath,'utf8'),updated=fs.readFileSync(path.join(root,'index.html'),'utf8');
  for(const ch of [3,4,5])for(const sector of ['gov','priv'])for(const sex of ['m','f'])for(const [age,service]of [[30,5],[45,15],[50,20],[55,25],[60,30],[65,35]]){
   const v={ageNum:String(age),svcNum:String(service),salNum:'1700',suppNum:'120'};const a=runCalculator(updated,ch,sector,sex,v),b=runCalculator(original,ch,sector,sex,v);
-  for(const k of ['howText','copied']){delete a[k];delete b[k];}
+  for(const k of ['howText','copied','salaryImpact','copyDisabled']){delete a[k];delete b[k];}
   for(const o of [a,b])o.resLines.html=o.resLines.html.replace(/<div><span>المكافأة المالية[\s\S]*?<\/b><\/div>/g,'');
-  assert.deepEqual(a,b);
+  // Approved text-only wording correction; financial outputs must still match.
+  const normalized=x=>JSON.parse(JSON.stringify(x).replaceAll('مبچر','مبكر').replaceAll('السن العادية','السن التالي'));
+  assert.deepEqual(normalized(a),normalized(b));
  }
 });
 
 const current=()=>fs.readFileSync(path.join(root,'index.html'),'utf8');
+test('low salaries produce changing basic figures with an explicit minimum explanation',()=>{
+ const a=runCalculator(current(),3,'gov','m',{ageNum:'55',svcNum:'25',family:'married',salNum:'500'});
+ const b=runCalculator(current(),3,'gov','m',{ageNum:'55',svcNum:'25',family:'married',salNum:'1290'});
+ assert.match(a.resBig.html,/1,126/);assert.match(b.resBig.html,/1,126/);
+ assert.match(a.resLines.html,/425 دينار/);assert.match(b.resLines.html,/1,097 دينار/);
+ assert.match(a.salaryImpact.text,/الراتب المدخل: 500 دينار/);assert.match(a.salaryImpact.text,/قبل الرفع: 425 دينار/);assert.match(a.salaryImpact.text,/701 دينار/);assert.match(a.salaryImpact.text,/لذلك يبقى الإجمالي/);
+ assert.notEqual(a.salaryImpact.text,b.salaryImpact.text);assert.equal(a.copyDisabled,false);
+});
+test('chapter five band500 shows pension425 with no minimum topup and responds below1290',()=>{
+ const a=runCalculator(current(),5,'gov','m',{ageNum:'55',svcNum:'25',salNum:'500'});
+ const b=runCalculator(current(),5,'gov','m',{ageNum:'55',svcNum:'25',salNum:'400'});
+ assert.match(a.resBig.html,/425/);assert.match(b.resBig.html,/340/);assert.match(a.salaryImpact.text,/شريحة الاشتراك المدخلة: 500 دينار/);assert.match(a.salaryImpact.text,/لا يطبّق رفع الحد الأدنى/);assert.doesNotMatch(a.resLines.html,/رفع للحد الأدنى/);
+});
+test('empty zero negative and out-of-range salary never fabricate a pension or remuneration',()=>{
+ for(const salNum of ['', '0','-1','10001','not a number']){const r=runCalculator(current(),3,'gov','m',{salNum});assert.equal(r.resBig.html,'—');assert.equal(r.resLines.html,'');assert.equal(r.scenBody.html,'');assert.equal(r.copyDisabled,true);assert.equal(r.copied,'');assert.match(r.salaryImpact.text,/لا يمكن عرض تقدير/);}
+});
+test('low fractional salary is accepted; below-minimum military figures remain explained',()=>{
+ const a=runCalculator(current(),5,'gov','m',{ageNum:'55',svcNum:'25',salNum:'500.5'});assert.equal(a.copyDisabled,false);assert.match(a.resBig.html,/425/);
+ const b=runCalculator(current(),4,'gov','m',{ageNum:'55',svcNum:'25',family:'married',salNum:'500'});assert.match(b.resLines.html,/475 دينار/);assert.match(b.salaryImpact.text,/651 دينار/);
+});
 function remuneration(ch,age,years,salary=1500,sex='m'){
  return runCalculator(current(),ch,'gov',sex,{ageNum:String(age),svcNum:String(years),salNum:String(salary),suppNum:'0'});
 }
