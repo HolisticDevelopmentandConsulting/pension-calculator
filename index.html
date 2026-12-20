@@ -59,6 +59,8 @@
   .big{font-size:clamp(38px,7vw,52px);font-weight:700;line-height:1.2;margin:2px 0}
   .big small{font-size:18px;font-weight:500}
   .per{opacity:.85;font-size:14px;margin-bottom:14px}
+  .salary-impact{font-size:14px;line-height:1.85;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:12px 14px;margin:12px 0 16px;color:#fff}
+  .copybtn:disabled{opacity:.55;cursor:not-allowed}
   .lines{border-top:1px solid rgba(255,255,255,.25);padding-top:12px;display:grid;gap:7px;font-size:15px}
   .lines div{display:flex;justify-content:space-between;gap:12px}
   .lines .neg{color:#ffd9a8}
@@ -157,7 +159,7 @@
         <p class="hint" id="salHint"></p>
         <div class="row">
           <input type="range" id="salRange" min="200" max="3000" step="10" value="1200" aria-label="الرقم اللي ينحسب عليه الاشتراك">
-          <input type="number" id="salNum" min="0" max="10000" step="10" value="1200">
+          <input type="number" id="salNum" min="1" max="10000" step="any" value="1200">
           <span class="unit">دينار شهريًا</span>
         </div>
       </div>
@@ -195,6 +197,7 @@
       <div class="cap" id="resCap">معاشك التقاعدي التقديري</div>
       <div class="big" id="resBig">—</div>
       <div class="per" id="resPer"></div>
+      <div class="salary-impact" id="salaryImpact" role="status"></div>
       <div class="lines" id="resLines"></div>
       <div class="verdict" id="resVerdict"></div>
       <p class="hint" id="remunerationNote" style="color:#ffffff;font-size:15px;line-height:1.95;font-weight:500;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.24);border-radius:12px;padding:14px 16px;margin:16px 0 20px;text-align:right">المكافأة المالية من التأمينات تقديرية للأبواب الثالث والرابع والخامس، وتُصرف عند استحقاق معاش تقاعدي وباشتراك فعلي في نظام المكافأة لا يقل عن 24 شهرًا بعد 1 يناير 2015. يُستثنى من شرط المدة: الوفاة أو العجز الكامل، وبلوغ السن القانونية لترك الخدمة أو 65 سنة، ووجود 30 سنة اشتراك فعلية، وحالات الإعاقة والرعاية المشمولة قانونًا عند ثبوت العجز الكامل. التقدير يفترض احتساب مدة الخدمة المدخلة وفق القانون، بما فيها المدد السابقة التي يجوز ضمها، وقبل خصم تكلفة الضم إن وجدت؛ ولا يثبت السداد أو الاستحقاق الفعلي.</p>
@@ -329,7 +332,22 @@
     syncChapter();
     var age = parseFloat($("ageNum").value) || 0;
     var years = (parseFloat($("svcNum").value)||0) + Math.min(11, Math.max(0, parseFloat($("svcMonths").value)||0))/12;
-    var salary = Math.max(0, parseFloat($("salNum").value)||0);
+    var salaryText = $("salNum").value.trim();
+    var salary = Number(salaryText);
+    if(!salaryText || !Number.isFinite(salary) || salary<=0 || salary>10000){
+      $("resCap").textContent = "بانتظار راتب أو شريحة اشتراك صحيحة";
+      $("resBig").textContent = "—"; $("resBig").innerHTML = "—";
+      $("resPer").textContent = "";
+      $("resLines").innerHTML = "";
+      $("resVerdict").textContent = "أدخل راتبًا أو شريحة اشتراك أكبر من صفر وحتى 10,000 دينار.";
+      $("salaryImpact").textContent = "لا يمكن عرض تقدير من راتب فارغ أو صفر أو قيمة غير صحيحة.";
+      $("scenBody").innerHTML = ""; $("howText").textContent = "";
+      $("copyBtn").disabled = true;
+      return;
+    }
+    $("copyBtn").disabled = false;
+    $("salaryImpact").textContent = "الحساب الحالي: " + ({3:"الباب الثالث",4:"الباب الرابع",5:"الباب الخامس"}[state.ch]) + " · " + (state.ch===5 ? "شريحة الاشتراك المدخلة: " : "الراتب المدخل: ") + fmt(salary) + " دينار.";
+
     var supp = Math.max(0, parseFloat($("suppNum").value)||0);
     var base = Math.min(salary, 1500);
     var ch = state.ch, man = state.sex==="m";
@@ -400,6 +418,13 @@
     var floor = ch===5 ? 0 : (MINIMUM[$("family").value] || 1010);
     var topUp = floor>0 && total<floor ? floor-total : 0;
     total += topUp;
+    if(topUp>0){
+      $("salaryImpact").textContent += " المعاش المحسوب قبل الرفع: " + fmt(afterRed+supp) + " دينار شهريًا، والرفع للحد الأدنى: " + fmt(topUp) + " دينار. لذلك يبقى الإجمالي عند " + fmt(total) + " دينار شهريًا ما دام المعاش المحسوب أقل من الحد الأدنى للفئة المختارة؛ يتغير المعاش المحسوب ومبلغ الرفع مع الراتب.";
+    }else if(ch===5){
+      $("salaryImpact").textContent += " المعاش المحسوب: " + fmt(total) + " دينار شهريًا. لا يطبّق رفع الحد الأدنى على الباب الخامس؛ تتحدث النتيجة مع الشريحة وسنوات الاشتراك.";
+    }else{
+      $("salaryImpact").textContent += " المعاش المحسوب: " + fmt(total) + " دينار شهريًا؛ لا يوجد رفع للحد الأدنى في هذه الحالة.";
+    }
 
     $("resCap").textContent = eligible ? "معاشك التقاعدي التقديري" : "معاشك التقديري لو استوفيت الشروط";
     $("resBig").innerHTML = fmt(total) + " <small>دينار شهريًا</small>";
@@ -454,6 +479,7 @@
   }
 
   $("copyBtn").addEventListener("click", function(){
+    if(this.disabled) return;
     var chName = {3:"الباب الثالث",4:"الباب الرابع (عسكري)",5:"الباب الخامس"}[state.ch];
     var text = "حاسبة الراتب التقاعدي — " + chName + "\n" +
       $("resCap").textContent + ": " + $("resBig").textContent.trim() + "\n" +
